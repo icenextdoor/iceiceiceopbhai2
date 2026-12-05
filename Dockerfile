@@ -6,7 +6,8 @@ RUN python -m pip install --no-cache-dir --upgrade pip && \
     python -m pip install --no-cache-dir torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
 WORKDIR /opt/YOLOv6
 RUN git clone https://github.com/meituan/YOLOv6.git . && (git checkout 0.2.0 || git checkout v0.2.0) && \
-    python -m pip install --no-cache-dir -r requirements.txt
+    grep -viE '^[[:space:]]*pytorch[-_]quantization' requirements.txt > /tmp/yolov6-requirements.txt && \
+    python -m pip install --no-cache-dir -r /tmp/yolov6-requirements.txt
 WORKDIR /app
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
