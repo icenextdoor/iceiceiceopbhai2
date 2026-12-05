@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyssal — Underwater Waste Detection</title>
+<style>
+:root{--bg:#f6f8f7;--card:#fff;--ink:#14201c;--mut:#78867f;--line:#e2e9e6;--acc:#0f766e;--accink:#fff;--soft:#eef4f1}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1210;--card:#121b18;--ink:#e6efeb;--mut:#81928b;--line:#22302b;--acc:#2dd4bf;--accink:#04201c;--soft:#18231f}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+main{max-width:1180px;margin:auto;padding:22px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.3px;font-size:16px}
+.logo{width:22px;height:22px;border-radius:50% 50% 50% 8%;background:var(--acc);transform:rotate(-45deg)}
+.pill{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-size:12px;color:var(--mut)}
+.pill:hover{border-color:var(--acc);color:var(--ink)}
+.dot{width:7px;height:7px;border-radius:50%;background:#d4a147}.dot.on{background:#22b07d;box-shadow:0 0 0 4px #22b07d22}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.stage{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;min-height:480px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+body.drag .stage{border-color:var(--acc);box-shadow:0 0 0 4px #14b8a622}
+.empty{text-align:center;padding:40px 24px;max-width:460px}
+.empty h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1.4px;line-height:1.1;margin:0 0 10px;font-weight:650}
+.empty p{color:var(--mut);margin:0 0 22px}
+.btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 15px;font-weight:600;font-size:13px;transition:.15s}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}.btn.pri:hover{opacity:.9}
+.btn.sm{padding:6px 11px;font-size:12px}
+.samples{display:flex;gap:8px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+.samples button{width:64px;height:48px;border-radius:9px;border:1px solid var(--line);background:var(--soft) center/cover;padding:0;overflow:hidden;font-size:10px;color:var(--mut)}
+.samples button:hover{border-color:var(--acc)}
+.frame{position:relative;line-height:0;max-width:100%}
+.frame img,.frame video{display:block;max-width:100%;max-height:68vh}
+.frame.enh img,.frame.enh video{filter:url(#enhF) contrast(1.06)}
+#ov{position:absolute;touch-action:none}
+.scan{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);display:none;box-shadow:0 0 14px var(--acc)}
+.busy .scan{display:block;animation:scan 1.5s ease-in-out infinite alternate}
+@keyframes scan{to{top:calc(100% - 2px)}}
+.prog{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);width:0;transition:width .25s}
+.vbar{width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
+.vbar .t{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12px;min-width:84px}
+.tl{position:relative;flex:1;height:30px;display:flex;align-items:flex-end;gap:2px;cursor:pointer}
+.tl i{flex:1;background:var(--line);border-radius:2px;min-height:3px;transition:height .2s,background .2s}
+.tl i.has{background:color-mix(in srgb,var(--acc) 55%,var(--line))}
+.tl i.now{background:var(--acc)}
+.side{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:16px}
+.sum{display:flex;align-items:baseline;gap:8px}.sum b{font-size:40px;letter-spacing:-2px;line-height:1;font-weight:650}
+.sum span{color:var(--mut)}.meta{color:var(--mut);font-size:11px;margin-top:2px;min-height:16px}
+.cls{display:grid;gap:2px}
+.cls button{display:flex;align-items:center;gap:9px;border:0;background:none;padding:6px 7px;margin:0 -7px;border-radius:8px;text-align:left}
+.cls button:hover{background:var(--soft)}.cls button.off{opacity:.38}
+.cls i{width:9px;height:9px;border-radius:3px}.cls em{margin-left:auto;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+.ctl label{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+.sw{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mut);cursor:pointer;user-select:none}
+.sw input{appearance:none;width:32px;height:19px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:.2s;margin:0}
+.sw input::after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked{background:var(--acc)}.sw input:checked::after{left:15px}
+.list{display:grid;gap:3px;max-height:210px;overflow:auto;margin:0 -6px;padding:0 6px}
+.list button{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:var(--soft);border-radius:8px;padding:6px 9px;font-size:12px;text-align:left}
+.list button i{width:7px;height:7px;border-radius:50%}.list button em{margin-left:auto;font-style:normal;color:var(--mut);font-variant-numeric:tabular-nums}
+.list button.hl{border-color:var(--acc)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.note{font-size:11px;color:var(--mut);margin:0;line-height:1.45}.note b{color:#c08a1e}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,560px);z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:#b4413a;color:#fff}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:22px;width:min(92vw,420px)}
+dialog::backdrop{background:#0008}dialog h3{margin:0 0 4px;font-size:16px}dialog p{color:var(--mut);font-size:13px;margin:6px 0}
+dialog dl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;font-size:13px;margin:14px 0}dialog dt{color:var(--mut)}dialog dd{margin:0;word-break:break-word}
+.err-t{color:#c4504a;font-size:12px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.stage{min-height:360px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="enhF" color-interpolation-filters="sRGB"><feColorMatrix id="enhM" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></svg>
+<main>
+<header>
+  <div class="brand"><i class="logo"></i>Abyssal</div>
+  <button class="pill" id="engineBtn" title="Engine &amp; model"><i class="dot" id="dot"></i><span id="engineTxt">Connecting…</span></button>
+</header>
+
+<div class="layout">
+  <section class="stage" id="stage">
+    <div class="empty" id="empty">
+      <h1>See what doesn’t<br>belong below.</h1>
+      <p>Drop an underwater image or video anywhere. You can also paste, or point your camera.</p>
+      <div class="btns"><button class="btn pri" id="browse">Choose file</button><button class="btn" id="camBtn">Live camera</button></div>
+      <div class="samples" id="samples"></div>
+    </div>
+    <div class="frame" id="frame" hidden>
+      <img id="img" alt="">
+      <video id="vid" playsinline muted></video>
+      <canvas id="ov"></canvas>
+      <div class="scan"></div>
+    </div>
+    <div class="vbar" id="vbar" hidden>
+      <button class="btn sm" id="play">Play</button>
+      <span class="t" id="vtime">0:00</span>
+      <div class="tl" id="tl" title="Click to jump"></div>
+    </div>
+    <div class="prog" id="prog"></div>
+    <input type="file" id="file" accept="image/*,video/*" hidden>
+  </section>
+
+  <aside class="side">
+    <div><div class="sum"><b id="count">–</b><span id="countLbl">objects</span></div><div class="meta" id="meta">Nothing analysed yet</div></div>
+    <div class="cls" id="classes"></div>
+    <div class="ctl"><label><span>Confidence</span><b id="confv">35%</b></label><input type="range" id="conf" min="5" max="95" value="35"></div>
+    <label class="sw"><span>Enhance colours</span><input type="checkbox" id="enh"></label>
+    <div class="list" id="list" hidden></div>
+    <div class="acts" id="acts" hidden>
+      <button class="btn sm pri" id="snap" hidden>Snapshot</button><button class="btn sm" id="savePng">Save image</button><button class="btn sm" id="saveJson">Export JSON</button><button class="btn sm" id="clear">Clear</button>
+    </div>
+    <p class="note" id="note"></p>
+  </aside>
+</div>
+</main>
+
+<dialog id="dlg">
+  <h3 id="dTitle">Engine</h3><p id="dNote"></p>
+  <dl><dt>Classes</dt><dd id="dCls"></dd><dt>Model</dt><dd id="dModel"></dd><dt>Device</dt><dd id="dDev"></dd></dl>
+  <p class="err-t" id="dErr" hidden></p>
+  <div class="btns" style="justify-content:flex-start;margin-top:14px">
+    <button class="btn pri" id="upBtn">Load checkpoint (.pt)</button><button class="btn" id="dClose">Close</button>
+  </div>
+  <input type="file" id="upFile" accept=".pt,.pth" hidden>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const PAL=['#ef4444','#f59e0b','#22c55e','#6366f1','#ec4899','#06b6d4'];
+const FIXED={trash:'#ef4444',animal:'#f59e0b',plant:'#22c55e',rov:'#6366f1',candidate:'#14b8a6'};
+const S={mode:'idle',st:null,dets:[],frames:[],step:1,conf:.35,off:new Set(),hover:-1,pin:-1,enh:false,run:0,ms:0,fi:-2,gains:[1,1,1],file:null,stream:null,url:null};
+const img=$('#img'),vid=$('#vid'),ov=$('#ov'),frame=$('#frame');
+const color=l=>FIXED[l]||PAL[[...l].reduce((a,c)=>a+c.charCodeAt(0),0)%PAL.length];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+let tt;function toast(m,err){const t=$('#toast');t.textContent=m;t.className='show'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',err?5000:2600)}
+
+/* ---------- api ---------- */
+async function api(url,opts){const r=await fetch(url,opts);let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.detail||`Request failed (${r.status})`);e.status=r.status;throw e}return d}
+async function detect(blob){const fd=new FormData();fd.append('file',blob,'frame.jpg');return api('/api/detect',{method:'POST',body:fd})}
+function grab(el,max,q=.88){const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight,k=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(el,0,0,c.width,c.height);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not read this frame')),'image/jpeg',q))}
+
+/* ---------- status / engine dialog ---------- */
+async function loadStatus(){
+  try{const s=await api('/api/status');const first=!S.st;S.st=s;
+    $('#dot').className='dot'+(s.trained?' on':'');$('#engineTxt').textContent=s.trained?`${s.label} · ${s.classes.length} classes`:'Demo engine';
+    if(first){S.conf=s.trained?.35:.3;$('#conf').value=S.conf*100;$('#confv').textContent=Math.round(S.conf*100)+'%'}
+    $('#note').innerHTML=s.trained?'':'<b>Demo engine.</b> No trained checkpoint is loaded, so this finds <i>candidate</i> objects by contrast only — it does not classify them. Open the engine badge to load a checkpoint.';
+    $('#dTitle').textContent=s.label;$('#dNote').textContent=s.note;$('#dCls').textContent=s.classes.join(', ');$('#dModel').textContent=s.model||'none';$('#dDev').textContent=s.device;
+    $('#dErr').hidden=!s.load_error;$('#dErr').textContent=s.load_error||'';$('#upBtn').hidden=!s.upload_enabled;
+    render()}catch{$('#engineTxt').textContent='Server unreachable'}}
+$('#engineBtn').onclick=()=>$('#dlg').showModal();$('#dClose').onclick=()=>$('#dlg').close();
+$('#dlg').addEventListener('click',e=>{if(e.target===$('#dlg'))$('#dlg').close()});
+$('#upBtn').onclick=()=>$('#upFile').click();
+$('#upFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const send=async()=>{const fd=new FormData();fd.append('file',f);const h={};const tk=sessionStorage.getItem('abyssal_token');if(tk)h['x-admin-token']=tk;
+    return api('/api/model/upload',{method:'POST',body:fd,headers:h})};
+  toast('Uploading and validating checkpoint…');
+  try{try{await send()}catch(err){if(err.status!==401)throw err;const t=prompt('Admin token');if(!t)return;sessionStorage.setItem('abyssal_token',t);await send()}
+    await loadStatus();toast('Checkpoint loaded');if(S.file&&S.mode!=='live')openFile(S.file)}catch(err){toast(err.message,true)}};
+
+/* ---------- loading media ---------- */
+function reset(){S.run++;S.mode='idle';S.dets=[];S.frames=[];S.hover=S.pin=-1;S.fi=-2;S.off.clear();
+  if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null}
+  vid.pause();vid.srcObject=null;vid.removeAttribute('src');if(S.url){URL.revokeObjectURL(S.url);S.url=null}
+  img.removeAttribute('src');frame.hidden=true;$('#vbar').hidden=true;$('#empty').hidden=false;frame.classList.remove('busy');setProg(0);S.file=null;
+  $('#camBtn').textContent='Live camera';render()}
+function show(mode){S.mode=mode;$('#empty').hidden=true;frame.hidden=false;img.hidden=mode!=='image';vid.hidden=mode==='image';$('#vbar').hidden=mode!=='video'}
+function setProg(p){$('#prog').style.width=(p*100)+'%'}
+async function openFile(f){
+  if(!f)return;const isVid=f.type.startsWith('video/')||/\.(mp4|mov|webm|mkv|avi)$/i.test(f.name);
+  if(!isVid&&!f.type.startsWith('image/')){toast('Use an image or a video file.',true);return}
+  reset();S.file=f;S.url=URL.createObjectURL(f);const run=S.run;
+  try{
+    if(!isVid){img.src=S.url;await img.decode();show('image');updateGains();layout();frame.classList.add('busy');
+      const r=await detect(await grab(img,1280));if(run!==S.run)return;S.dets=r.detections;S.ms=r.elapsed_ms;frame.classList.remove('busy');render();draw();
+      if(!r.detections.length)toast('Nothing found. Try lowering the confidence.')}
+    else{vid.src=S.url;await new Promise((ok,no)=>{vid.onloadedmetadata=ok;vid.onerror=()=>no(new Error('This browser cannot play that video format. Try MP4 or WebM.'))});show('video');layout();await scan(run)}
+  }catch(e){if(run===S.run){toast(e.message||'Could not analyse that file',true);frame.classList.remove('busy');setProg(0)}}}
+async function scan(run){
+  const d=vid.duration||1,n=Math.min(60,Math.max(4,Math.ceil(d)));S.step=d/n;S.frames=[];frame.classList.add('busy');vid.pause();
+  for(let i=0;i<n;i++){if(run!==S.run)return;const t=(i+.5)*S.step;
+    await new Promise(ok=>{vid.onseeked=ok;vid.currentTime=t});if(run!==S.run)return;
+    const r=await detect(await grab(vid,960,.82));if(run!==S.run)return;
+    S.frames.push({t,dets:r.detections});S.ms=r.elapsed_ms;setProg((i+1)/n);S.fi=-2;render();draw()}
+  frame.classList.remove('busy');setTimeout(()=>setProg(0),400);vid.currentTime=0;S.fi=-2;updateGains();toast(`Analysed ${n} frames`)}
+
+/* ---------- live camera ---------- */
+$('#camBtn').onclick=async()=>{
+  if(S.mode==='live'){reset();return}
+  try{reset();const run=S.run;S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
+    vid.srcObject=S.stream;await vid.play();show('live');layout();$('#camBtn').textContent='Stop camera';render();
+    while(S.mode==='live'&&run===S.run){const t0=performance.now();
+      try{const r=await detect(await grab(vid,640,.7));if(run!==S.run)break;S.dets=r.detections;S.ms=Math.round(performance.now()-t0);render()}catch(e){toast(e.message,true);await sleep(1500)}
+      await sleep(40)}
+  }catch(e){toast('Camera unavailable. Allow permission or use Choose file.',true);reset()}};
+
+/* ---------- view state ---------- */
+function current(){
+  if(S.mode==='image'||S.mode==='live')return S.dets;
+  if(S.mode==='video'&&S.frames.length){const t=vid.currentTime;let b=null,bd=1e9;for(const f of S.frames){const dd=Math.abs(f.t-t);if(dd<bd){bd=dd;b=f}}
+    S.fi=S.frames.indexOf(b);return bd<=S.step*.6?b.dets:[]}
+  return[]}
+const visible=()=>current().filter(d=>d.score>=S.conf&&!S.off.has(d.label));
+
+function render(){
+  const all=current().filter(d=>d.score>=S.conf),vis=visible(),classes=S.st?S.st.classes:[];
+  $('#count').textContent=S.mode==='idle'?'–':vis.length;$('#countLbl').textContent=vis.length===1?'object':'objects';
+  const m=S.mode;$('#meta').textContent=m==='idle'?'Nothing analysed yet':m==='live'?`Live · ${S.ms} ms/frame`:m==='video'?(S.frames.length?`Frame at ${fmt(vid.currentTime)} · ${S.frames.length} analysed`:'Scanning…'):`${S.ms} ms · ${S.st?S.st.engine:''}`;
+  $('#classes').innerHTML='';
+  classes.forEach(c=>{const n=all.filter(d=>d.label===c).length,b=document.createElement('button');b.className=S.off.has(c)?'off':'';
+    b.innerHTML=`<i style="background:${color(c)}"></i>${c}<em>${m==='idle'?'–':n}</em>`;b.title='Click to show / hide';
+    b.onclick=()=>{S.off.has(c)?S.off.delete(c):S.off.add(c);render();draw()};$('#classes').appendChild(b)});
+  const L=$('#list');L.hidden=!vis.length;L.innerHTML='';
+  vis.slice(0,60).forEach(d=>{const b=document.createElement('button');b.dataset.id=d.id;b.className=(d.id===S.hover||d.id===S.pin)?'hl':'';
+    b.innerHTML=`<i style="background:${color(d.label)}"></i>${d.label}<em>${Math.round(d.score*100)}%</em>`;
+    b.onmouseenter=()=>{S.hover=d.id;hl();draw()};b.onmouseleave=()=>{S.hover=-1;hl();draw()};b.onclick=()=>{S.pin=S.pin===d.id?-1:d.id;hl();draw()};L.appendChild(b)});
+  $('#acts').hidden=m==='idle';$('#snap').hidden=m!=='live';$('#clear').textContent=m==='live'?'Stop camera':'Clear';
+  if(m==='video')timeline()}
+function hl(){document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('hl',+b.dataset.id===(S.hover>=0?S.hover:S.pin)))}
+
+/* ---------- overlay ---------- */
+function rr(x,X,Y,W,H,r){r=Math.min(r,W/2,H/2);x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+function paint(x,w,h,list,active,k=1){
+  list.forEach(d=>{const[a,b,c,e]=d.box,X=a*w,Y=b*h,W=(c-a)*w,H=(e-b)*h,col=color(d.label),on=active<0||d.id===active;
+    x.globalAlpha=on?1:.28;x.lineWidth=(d.id===active?3:2)*k;x.strokeStyle=col;rr(x,X,Y,W,H,6*k);x.stroke();
+    if(d.id===active){x.fillStyle=col+'26';x.fill()}
+    const t=`${d.label} ${Math.round(d.score*100)}`;x.font=`600 ${12*k}px Inter,system-ui,sans-serif`;
+    const tw=x.measureText(t).width+12*k,th=20*k,ty=Y-th-3*k<0?Y+3*k:Y-th-3*k;
+    x.fillStyle=col;rr(x,X,ty,tw,th,5*k);x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(t,X+6*k,ty+th/2+.5*k)});
+  x.globalAlpha=1}
+function layout(){const el=S.mode==='image'?img:vid,dpr=devicePixelRatio||1,w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
+  if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr);ov.style.width=w+'px';ov.style.height=h+'px'}
+  ov.style.left=el.offsetLeft+'px';ov.style.top=el.offsetTop+'px';return dpr}
+function draw(){if(S.mode==='idle')return;const dpr=layout();if(!dpr)return;const x=ov.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  const w=ov.clientWidth,h=ov.clientHeight;x.clearRect(0,0,w,h);paint(x,w,h,visible(),S.hover>=0?S.hover:S.pin)}
+function hit(e){const r=ov.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;let best=-1,ba=9;
+  visible().forEach(d=>{const[a,b,c,f]=d.box;if(px>=a&&px<=c&&py>=b&&py<=f){const ar=(c-a)*(f-b);if(ar<ba){ba=ar;best=d.id}}});return best}
+ov.onmousemove=e=>{const id=hit(e);if(id!==S.hover){S.hover=id;ov.style.cursor=id>=0?'pointer':'default';hl();draw()}};
+ov.onmouseleave=()=>{S.hover=-1;hl();draw()};
+ov.onclick=e=>{const id=hit(e);S.pin=id>=0&&id!==S.pin?id:-1;hl();draw();if(id>=0){const b=document.querySelector(`#list button[data-id="${id}"]`);b&&b.scrollIntoView({block:'nearest'})}};
+new ResizeObserver(()=>{layout();draw()}).observe($('#stage'));
+img.addEventListener('load',()=>{layout();draw()});
+
+/* ---------- video ui ---------- */
+function timeline(){const T=$('#tl'),tot=Math.max(1,Math.round((vid.duration||1)/S.step));
+  if(T.children.length!==tot){T.innerHTML='';for(let i=0;i<tot;i++)T.appendChild(document.createElement('i'))}
+  [...T.children].forEach((el,i)=>{const f=S.frames[i];const c=f?f.dets.filter(d=>d.score>=S.conf&&!S.off.has(d.label)).length:0;
+    el.style.height=f?Math.min(30,4+c*5)+'px':'3px';el.className=(c?'has':'')+(i===S.fi?' now':'')})}
+$('#tl').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();vid.currentTime=Math.min(vid.duration,Math.max(0,(e.clientX-r.left)/r.width*vid.duration));S.fi=-2}
+$('#play').onclick=()=>vid.paused?vid.play():vid.pause();
+vid.addEventListener('play',()=>$('#play').textContent='Pause');vid.addEventListener('pause',()=>$('#play').textContent='Play');
+vid.addEventListener('ended',()=>$('#play').textContent='Play');
+function tick(){if(S.mode==='video'||S.mode==='live'){$('#vtime').textContent=S.mode==='live'?'Live':`${fmt(vid.currentTime)} / ${fmt(vid.duration||0)}`;
+    if(S.mode==='video'){const before=S.fi;current();if(S.fi!==before){render()}}draw()}requestAnimationFrame(tick)}tick();
+
+/* ---------- colour enhance (display + export only; never sent to the model) ---------- */
+function updateGains(){const el=S.mode==='image'?img:vid;if(S.mode==='idle'||!(el.videoWidth||el.naturalWidth))return;
+  const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(el,0,0,24,24);
+  const p=x.getImageData(0,0,24,24).data,m=[0,0,0];for(let i=0;i<p.length;i+=4){m[0]+=p[i];m[1]+=p[i+1];m[2]+=p[i+2]}
+  const a=(m[0]+m[1]+m[2])/3,g=m.map(v=>Math.min(3,Math.max(.7,a/(v||1))));S.gains=g;
+  $('#enhM').setAttribute('values',`${g[0]} 0 0 0 0 0 ${g[1]} 0 0 0 0 0 ${g[2]} 0 0 0 0 0 1 0`)}
+$('#enh').onchange=e=>{S.enh=e.target.checked;frame.classList.toggle('enh',S.enh);updateGains()};
+setInterval(()=>{if(S.enh&&(S.mode==='video'||S.mode==='live'))updateGains()},1000);
+
+/* ---------- export ---------- */
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('#savePng').onclick=()=>{const el=S.mode==='image'?img:vid,W=el.videoWidth||el.naturalWidth,H=el.videoHeight||el.naturalHeight;if(!W)return;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(el,0,0,W,H);
+  if(S.enh){const d=x.getImageData(0,0,W,H),p=d.data,g=S.gains;for(let i=0;i<p.length;i+=4){p[i]*=g[0];p[i+1]*=g[1];p[i+2]*=g[2]}x.putImageData(d,0,0)}
+  paint(x,W,H,visible(),-1,Math.max(1,W/900));c.toBlob(b=>dl(b,'abyssal-detections.png'))};
+$('#saveJson').onclick=()=>{const W=(S.mode==='image'?img.naturalWidth:vid.videoWidth)||0,H=(S.mode==='image'?img.naturalHeight:vid.videoHeight)||0;
+  const conv=d=>({label:d.label,score:d.score,box_px:[d.box[0]*W,d.box[1]*H,d.box[2]*W,d.box[3]*H].map(Math.round),box_norm:d.box});
+  const keep=l=>l.filter(d=>d.score>=S.conf&&!S.off.has(d.label)).map(conv);
+  const out={file:S.file?S.file.name:'camera',engine:S.st&&S.st.engine,trained:S.st&&S.st.trained,confidence:S.conf,width:W,height:H,
+    ...(S.mode==='video'?{frames:S.frames.map(f=>({time:+f.t.toFixed(2),detections:keep(f.dets)}))}:{detections:keep(S.dets)})};
+  dl(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}),'abyssal-detections.json')};
+$('#clear').onclick=reset;
+$('#snap').onclick=async()=>{try{const blob=await grab(vid,1920,.92);openFile(new File([blob],'snapshot.jpg',{type:'image/jpeg'}))}catch(e){toast(e.message,true)}};
+
+/* ---------- controls & input ---------- */
+$('#conf').oninput=e=>{S.conf=e.target.value/100;$('#confv').textContent=e.target.value+'%';render();draw()};
+$('#browse').onclick=()=>$('#file').click();$('#file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
+let dc=0;addEventListener('dragenter',e=>{e.preventDefault();dc++;document.body.classList.add('drag')});
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;document.body.classList.remove('drag')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;document.body.classList.remove('drag');openFile(e.dataTransfer.files[0])});
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])][0];if(f)openFile(f)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;
+  if(e.key==='Escape'&&!$('#dlg').open)reset();if(e.key===' '&&S.mode==='video'){e.preventDefault();$('#play').click()}});
+async function loadSamples(){try{const {samples}=await api('/api/samples');const box=$('#samples');
+  samples.slice(0,6).forEach(s=>{const b=document.createElement('button');b.title=s.name;
+    if(/\.(jpe?g|png|webp)$/i.test(s.name))b.style.backgroundImage=`url(${s.url})`;else b.textContent='video';
+    b.onclick=async()=>{try{const blob=await (await fetch(s.url)).blob();openFile(new File([blob],s.name,{type:blob.type}))}catch{toast('Could not load sample',true)}};box.appendChild(b)})}catch{}}
+loadStatus();loadSamples();
+</script>
+</body>
+</html>

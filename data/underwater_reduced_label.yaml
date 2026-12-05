@@ -1,0 +1,5 @@
+train: ../reduced_label_yolov6/images/train
+val: ../reduced_label_yolov6/images/valid
+is_coco: False
+nc: 4
+names: [animal, plant, rov, trash]
